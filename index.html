@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>US30 Trading Journal</title>
+<style>
+body{font-family:Arial,sans-serif;margin:0;background:#f3f6fa;color:#172033}
+header{background:#17365d;color:white;padding:20px}
+h1{margin:0 0 6px} .sub{opacity:.85}
+nav{display:flex;gap:8px;flex-wrap:wrap;padding:12px;background:white;position:sticky;top:0;z-index:2}
+button{border:0;border-radius:8px;padding:10px 14px;background:#17365d;color:white;cursor:pointer}
+button.alt{background:#6b7280}.danger{background:#b91c1c}
+main{max-width:1200px;margin:auto;padding:16px}
+.card{background:white;border-radius:12px;padding:16px;margin-bottom:16px;box-shadow:0 2px 10px #0001}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+label{font-size:12px;font-weight:bold;display:block;margin-bottom:5px}
+input,select,textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccd3dd;border-radius:7px}
+textarea{min-height:70px}.metric{font-size:24px;font-weight:bold}.small{font-size:12px;color:#667085}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:8px;border-bottom:1px solid #e5e7eb;text-align:left}th{background:#eef3f8}
+.win{color:#087443;font-weight:bold}.loss{color:#b42318;font-weight:bold}
+.hidden{display:none}.check{display:flex;gap:8px;align-items:center}.check input{width:auto}
+</style>
+
+<meta name="theme-color" content="#17365d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<script>
+if ('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));
+</script>
+</head>
+<body>
+<header><h1>US30 • Trading Journal</h1><div class="sub">NY Session • Price Action + ICT • CSID • VSA • 1:3 RR • Max 2 Trades</div></header>
+<nav>
+<button onclick="show('dash')">Dashboard</button><button onclick="show('add')">+ New Trade</button>
+<button onclick="show('trades')">Trade History</button><button onclick="show('rules')">Rules</button>
+<button onclick="exportData()">Backup Data</button><button class="alt" onclick="importData()">Restore</button>
+</nav>
+<main>
+<section id="dash" class="page">
+<div class="grid">
+<div class="card"><div class="small">Total Trades</div><div id="mTrades" class="metric">0</div></div>
+<div class="card"><div class="small">Win Rate</div><div id="mWin" class="metric">0%</div></div>
+<div class="card"><div class="small">Net P/L</div><div id="mPL" class="metric">$0</div></div>
+<div class="card"><div class="small">Average R</div><div id="mR" class="metric">0R</div></div>
+<div class="card"><div class="small">Profit Factor</div><div id="mPF" class="metric">0</div></div>
+<div class="card"><div class="small">Rule-Followed</div><div id="mRules" class="metric">0%</div></div>
+</div>
+<div class="card"><h2>Performance</h2><table><tbody id="summary"></tbody></table></div>
+</section>
+
+<section id="add" class="page hidden">
+<div class="card"><h2>New US30 Trade</h2>
+<form id="form">
+<div class="grid">
+<div><label>Date</label><input id="date" type="date" required></div>
+<div><label>Time</label><input id="time" type="time"></div>
+<div><label>Session</label><select id="session"><option>New York</option><option>London</option><option>Asia</option><option>Other</option></select></div>
+<div><label>Direction</label><select id="direction"><option>BUY</option><option>SELL</option></select></div>
+<div><label>Setup</label><select id="setup"><option>Full Confluence</option><option>Liquidity Sweep</option><option>H4 PD + M15 PD</option><option>M1 CSID</option><option>2-Bar Engulfing</option><option>VSA/Volume</option><option>Other</option></select></div>
+<div><label>Entry</label><input id="entry" type="number" step="any"></div>
+<div><label>Stop Loss</label><input id="sl" type="number" step="any"></div>
+<div><label>Take Profit</label><input id="tp" type="number" step="any"></div>
+<div><label>Exit</label><input id="exit" type="number" step="any"></div>
+<div><label>Risk $</label><input id="risk" type="number" step="any"></div>
+<div><label>P/L $</label><input id="pl" type="number" step="any"></div>
+<div><label>Emotion</label><select id="emotion"><option>Calm</option><option>Confident</option><option>FOMO</option><option>Fear</option><option>Revenge</option><option>Overconfident</option><option>Frustrated</option></select></div>
+</div>
+<h3>Setup Checklist</h3><div class="grid">
+<label class="check"><input id="h4" type="checkbox"> H4 PD</label>
+<label class="check"><input id="m15" type="checkbox"> M15 PD</label>
+<label class="check"><input id="liq" type="checkbox"> External Liquidity</label>
+<label class="check"><input id="sweep" type="checkbox"> Liquidity Sweep</label>
+<label class="check"><input id="csid" type="checkbox"> M1 CSID</label>
+<label class="check"><input id="engulf" type="checkbox"> 2-Bar Engulfing</label>
+<label class="check"><input id="vol" type="checkbox"> Volume/VSA</label>
+<label class="check"><input id="rule" type="checkbox"> All Rules Followed</label>
+</div>
+<br><div class="grid">
+<div><label>Rule Broken / Mistake</label><input id="mistake"></div>
+<div><label>Screenshot / Chart Link</label><input id="shot"></div>
+</div>
+<label>Notes</label><textarea id="notes"></textarea><br>
+<label>Lesson</label><textarea id="lesson"></textarea><br>
+<button type="submit">Save Trade</button>
+</form></div></section>
+
+<section id="trades" class="page hidden">
+<div class="card"><h2>Trade History</h2><input id="search" placeholder="Search date, setup, emotion..." oninput="renderTrades()"><br><br>
+<div style="overflow:auto"><table><thead><tr><th>#</th><th>Date</th><th>Setup</th><th>Dir</th><th>Risk</th><th>P/L</th><th>R</th><th>Result</th><th>Rules</th><th></th></tr></thead><tbody id="tradeRows"></tbody></table></div></div>
+</section>
+
+<section id="rules" class="page hidden">
+<div class="card"><h2>US30 Rulebook</h2>
+<ol>
+<li>External liquidity must be clean before entry.</li>
+<li>Confirm H4 and M15 PD / narrative.</li>
+<li>Wait for M1 CSID.</li>
+<li>Wait for 2-bar engulfing + volume confirmation.</li>
+<li>Maximum 2 trades per NY session/day.</li>
+<li>No chasing missed entries.</li>
+<li>Never move SL farther after entry.</li>
+<li>Define risk before entry.</li>
+<li>Define TP before entry; target 1:3 when valid.</li>
+<li>Journal every trade immediately after exit.</li>
+</ol>
+<p><b>Data storage:</b> this browser saves the journal locally on this device. Use <b>Backup Data</b> regularly so your records are safe.</p>
+</div></section>
+</main>
+<script>
+const KEY='us30JournalV1';
+let data=JSON.parse(localStorage.getItem(KEY)||'[]');
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem(KEY,JSON.stringify(data));}
+function show(id){document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));$(id).classList.remove('hidden');if(id==='dash')renderDash();if(id==='trades')renderTrades();}
+function val(id){return $(id).value}
+function checked(id){return $(id).checked}
+function calcR(t){return t.risk?Number(t.pl||0)/Number(t.risk):0}
+function renderDash(){
+let n=data.length,w=data.filter(x=>Number(x.pl)>0).length,pl=data.reduce((a,x)=>a+Number(x.pl||0),0),r=data.reduce((a,x)=>a+calcR(x),0),grossW=data.filter(x=>x.pl>0).reduce((a,x)=>a+Number(x.pl),0),grossL=Math.abs(data.filter(x=>x.pl<0).reduce((a,x)=>a+Number(x.pl),0));
+$('mTrades').textContent=n;$('mWin').textContent=(n?w/n*100:0).toFixed(1)+'%';$('mPL').textContent='$'+pl.toFixed(2);$('mR').textContent=(n?r/n:0).toFixed(2)+'R';$('mPF').textContent=(grossL?grossW/grossL:0).toFixed(2);$('mRules').textContent=(n?data.filter(x=>x.rule).length/n*100:0).toFixed(1)+'%';
+$('summary').innerHTML=`<tr><td>Wins</td><td>${w}</td></tr><tr><td>Losses</td><td>${data.filter(x=>Number(x.pl)<0).length}</td></tr><tr><td>Break-even</td><td>${data.filter(x=>Number(x.pl)==0).length}</td></tr><tr><td>FOMO</td><td>${data.filter(x=>x.emotion==='FOMO').length}</td></tr><tr><td>Revenge</td><td>${data.filter(x=>x.emotion==='Revenge').length}</td></tr><tr><td>Overtrading</td><td>${data.filter(x=>x.dayTrades>2).length}</td></tr>`;
+}
+function renderTrades(){
+let q=($('search').value||'').toLowerCase(), rows=data.filter(x=>JSON.stringify(x).toLowerCase().includes(q)).map((x,i)=>{let r=calcR(x),res=x.pl>0?'WIN':x.pl<0?'LOSS':'BE';return `<tr><td>${i+1}</td><td>${x.date}</td><td>${x.setup}</td><td>${x.direction}</td><td>$${Number(x.risk||0).toFixed(2)}</td><td class="${res==='WIN'?'win':res==='LOSS'?'loss':''}">$${Number(x.pl||0).toFixed(2)}</td><td>${r.toFixed(2)}R</td><td>${res}</td><td>${x.rule?'YES':'NO'}</td><td><button class="danger" onclick="del(${data.indexOf(x)})">Delete</button></td></tr>`}).join('');
+$('tradeRows').innerHTML=rows||'<tr><td colspan="10">No trades yet.</td></tr>';
+}
+function del(i){if(confirm('Delete this trade?')){data.splice(i,1);save();renderTrades();renderDash();}}
+$('form').addEventListener('submit',e=>{
+e.preventDefault();
+let date=val('date'),dayTrades=data.filter(x=>x.date===date).length+1;
+let t={date,time:val('time'),session:val('session'),direction:val('direction'),setup:val('setup'),entry:val('entry'),sl:val('sl'),tp:val('tp'),exit:val('exit'),risk:Number(val('risk')||0),pl:Number(val('pl')||0),emotion:val('emotion'),h4:checked('h4'),m15:checked('m15'),liq:checked('liq'),sweep:checked('sweep'),csid:checked('csid'),engulf:checked('engulf'),vol:checked('vol'),rule:checked('rule'),mistake:val('mistake'),shot:val('shot'),notes:val('notes'),lesson:val('lesson'),dayTrades};
+data.push(t);save();e.target.reset();$('date').value=new Date().toISOString().slice(0,10);show('dash');alert('Trade saved automatically on this device.');});
+function exportData(){let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='US30-journal-backup.json';a.click();}
+function importData(){let i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{data=JSON.parse(r.result);save();renderDash();alert('Backup restored.')}catch{alert('Invalid backup file')}};r.readAsText(f)};i.click();}
+$('date').value=new Date().toISOString().slice(0,10);renderDash();
+</script>
+</body></html>

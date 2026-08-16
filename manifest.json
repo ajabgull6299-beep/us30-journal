@@ -1,0 +1,12 @@
+{
+  "name":"US30 Trading Journal",
+  "short_name":"US30 Journal",
+  "start_url":"./index.html",
+  "display":"standalone",
+  "background_color":"#f3f6fa",
+  "theme_color":"#17365d",
+  "description":"US30 NY Session automatic trading journal",
+  "icons":[
+    {"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
+  ]
+}
